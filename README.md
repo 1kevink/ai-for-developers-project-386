@@ -1,6 +1,5 @@
 # Календарь звонков
 
-
 [![hexlet-check](https://github.com/1kevink/ai-for-developers-project-386/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/1kevink/ai-for-developers-project-386/actions)
 
 Разработайте совместно с ИИ сервис для бронирования календаря
@@ -10,20 +9,41 @@
 
 ## Стек
 
-- Разное
+- TypeScript, pnpm workspace
+- Hono API
+- Vite + React + shadcn/ui
+- TypeSpec → OpenAPI → SDK
+- mise, hk, Oxlint, oxfmt, Vitest
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Поставьте [mise](https://mise.jdx.dev/getting-started.html), затем:
 
 ```bash
 git clone https://github.com/1kevink/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise install
+mise run setup
 ```
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+mise run dev
+```
+
+Фронтенд: http://127.0.0.1:5173  
+API: http://127.0.0.1:3000/health
+
+Остановить процессы: `mise daemons stop`.
+
+Проверки локально и в CI:
+
+```bash
+mise run check
+```
+
+Контракт обновляется командой `mise run generate`.
 
 ---
 
