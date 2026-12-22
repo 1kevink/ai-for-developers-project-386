@@ -28,3 +28,19 @@
 ## CI
 
 `.github/workflows/hexlet-check.yml` не удалять и не переименовывать.
+
+## Agent skills
+
+Набор инженерных скиллов лежит в `.agents/skills/`. Вызов: имя скилла или файл `@.agents/skills/<name>/SKILL.md`.
+
+### Issue tracker
+
+Issues live as GitHub Issues in `1kevink/ai-for-developers-project-386`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: glossary in `GLOSSARY.md`, decisions in `docs/adr/`. See `docs/agents/domain.md`.
