@@ -1,45 +1,71 @@
-import { health } from "@call-calendar/sdk";
-import { useEffect, useState } from "react";
+import { Link, Route, Routes } from "react-router";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-function App() {
-  const [healthStatus, setHealthStatus] = useState("проверка…");
-
-  useEffect(() => {
-    void health()
-      .then(({ data, error }) => {
-        if (error || data?.status !== "ok") {
-          setHealthStatus("недоступен");
-          return;
-        }
-        setHealthStatus(data.status);
-      })
-      .catch(() => {
-        setHealthStatus("недоступен");
-      });
-  }, []);
-
+function AppHeader() {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+    <header className="border-b">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-4">
+        <Link to="/" className="font-heading text-base font-medium">
+          Календарь звонков
+        </Link>
+        <nav>
+          <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+            Главная
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+function HomePage() {
+  return (
+    <main className="mx-auto grid w-full max-w-5xl gap-10 px-6 py-16 md:grid-cols-2 md:items-center">
+      <section className="flex flex-col items-start gap-5">
+        <p className="text-sm text-muted-foreground">Запись на звонок</p>
+        <h1 className="font-heading text-4xl font-medium tracking-tight">Календарь звонков</h1>
+        <p className="max-w-md text-base text-muted-foreground">
+          Выберите удобное время и запишитесь на звонок. Регистрация не нужна.
+        </p>
+        <Button asChild size="lg">
+          <Link to="/booking">Записаться</Link>
+        </Button>
+      </section>
+      <Card>
         <CardHeader>
-          <CardTitle>Календарь звонков</CardTitle>
-          <CardDescription>
-            Каркас приложения: фронтенд вызывает GET /health через SDK.
-          </CardDescription>
+          <CardTitle>Что доступно прямо сейчас</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <p>
-            Статус API: <span data-testid="health-status">{healthStatus}</span>
-          </p>
-          <Button type="button" onClick={() => window.location.reload()}>
-            Обновить
-          </Button>
+        <CardContent>
+          <p className="text-muted-foreground">Здесь будет доступное время для записи.</p>
         </CardContent>
       </Card>
     </main>
+  );
+}
+
+function BookingPage() {
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-6 py-16">
+      <h1 className="font-heading text-4xl font-medium tracking-tight">Запись на звонок</h1>
+      <p className="text-base text-muted-foreground">Запись появится позже.</p>
+      <Button asChild variant="outline">
+        <Link to="/">На главную</Link>
+      </Button>
+    </main>
+  );
+}
+
+function App() {
+  return (
+    <div className="min-h-svh bg-background">
+      <AppHeader />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/booking" element={<BookingPage />} />
+      </Routes>
+    </div>
   );
 }
 
