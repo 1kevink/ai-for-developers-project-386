@@ -6,10 +6,16 @@ import type {
   CreateEventTypeData,
   CreateEventTypeErrors,
   CreateEventTypeResponses,
+  GetEventTypeData,
+  GetEventTypeErrors,
+  GetEventTypeResponses,
   HealthData,
   HealthResponses,
   ListEventTypesData,
   ListEventTypesResponses,
+  ListSlotsData,
+  ListSlotsErrors,
+  ListSlotsResponses,
 } from "./types.gen";
 
 export type Options<
@@ -48,6 +54,22 @@ export const createEventType = <ThrowOnError extends boolean = false>(
       "Content-Type": "application/json",
       ...options.headers,
     },
+  });
+
+export const getEventType = <ThrowOnError extends boolean = false>(
+  options: Options<GetEventTypeData, ThrowOnError>,
+): RequestResult<GetEventTypeResponses, GetEventTypeErrors, ThrowOnError> =>
+  (options.client ?? client).get<GetEventTypeResponses, GetEventTypeErrors, ThrowOnError>({
+    url: "/event-types/{eventTypeId}",
+    ...options,
+  });
+
+export const listSlots = <ThrowOnError extends boolean = false>(
+  options: Options<ListSlotsData, ThrowOnError>,
+): RequestResult<ListSlotsResponses, ListSlotsErrors, ThrowOnError> =>
+  (options.client ?? client).get<ListSlotsResponses, ListSlotsErrors, ThrowOnError>({
+    url: "/event-types/{eventTypeId}/slots",
+    ...options,
   });
 
 export const health = <ThrowOnError extends boolean = false>(

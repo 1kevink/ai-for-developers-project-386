@@ -21,6 +21,11 @@ export type HealthStatus = {
   status: "ok";
 };
 
+export type Slot = {
+  start: string;
+  end: string;
+};
+
 export type ValidationError = {
   code: "validation_error";
   message: string;
@@ -66,6 +71,60 @@ export type CreateEventTypeResponses = {
 };
 
 export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
+
+export type GetEventTypeData = {
+  body?: never;
+  path: {
+    eventTypeId: string;
+  };
+  query?: never;
+  url: "/event-types/{eventTypeId}";
+};
+
+export type GetEventTypeErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ValidationError;
+};
+
+export type GetEventTypeError = GetEventTypeErrors[keyof GetEventTypeErrors];
+
+export type GetEventTypeResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: EventType;
+};
+
+export type GetEventTypeResponse = GetEventTypeResponses[keyof GetEventTypeResponses];
+
+export type ListSlotsData = {
+  body?: never;
+  path: {
+    eventTypeId: string;
+  };
+  query?: never;
+  url: "/event-types/{eventTypeId}/slots";
+};
+
+export type ListSlotsErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ValidationError;
+};
+
+export type ListSlotsError = ListSlotsErrors[keyof ListSlotsErrors];
+
+export type ListSlotsResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: Array<Slot>;
+};
+
+export type ListSlotsResponse = ListSlotsResponses[keyof ListSlotsResponses];
 
 export type HealthData = {
   body?: never;

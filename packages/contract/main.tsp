@@ -57,3 +57,26 @@ model CreateEventTypeInvalid {
 op createEventType(
   @body body: CreateEventTypeRequest,
 ): CreateEventTypeCreated | CreateEventTypeInvalid;
+
+model GetEventTypeInvalid {
+  @statusCode statusCode: 400;
+  @body body: ValidationError;
+}
+
+@route("/event-types/{eventTypeId}")
+@get
+op getEventType(@path eventTypeId: string): EventType | GetEventTypeInvalid;
+
+model Slot {
+  start: offsetDateTime;
+  end: offsetDateTime;
+}
+
+model ListSlotsInvalid {
+  @statusCode statusCode: 400;
+  @body body: ValidationError;
+}
+
+@route("/event-types/{eventTypeId}/slots")
+@get
+op listSlots(@path eventTypeId: string): Slot[] | ListSlotsInvalid;

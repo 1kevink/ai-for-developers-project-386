@@ -1,6 +1,13 @@
-import { createEventType, listEventTypes, type EventType } from "@call-calendar/sdk";
+import {
+  createEventType,
+  getEventType,
+  listEventTypes,
+  listSlots,
+  type EventType,
+  type Slot,
+} from "@call-calendar/sdk";
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router";
+import { Link, Route, Routes, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -69,25 +76,98 @@ function BookingPage() {
         <ul className="grid w-full gap-4">
           {eventTypes.map((eventType) => (
             <li key={eventType.id}>
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    <h2 className="font-heading text-base leading-snug font-medium">
-                      {eventType.title}
-                    </h2>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-2">
-                  <p className="text-muted-foreground">{eventType.description}</p>
-                  <p>{eventType.durationMinutes} мин</p>
-                </CardContent>
-              </Card>
+              <Link to={`/booking/${eventType.id}`} className="block">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      <h2 className="font-heading text-base leading-snug font-medium">
+                        {eventType.title}
+                      </h2>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-2">
+                    <p className="text-muted-foreground">{eventType.description}</p>
+                    <p>{eventType.durationMinutes} мин</p>
+                  </CardContent>
+                </Card>
+              </Link>
             </li>
           ))}
         </ul>
       ) : null}
       <Button asChild variant="outline">
         <Link to="/">На главную</Link>
+      </Button>
+    </main>
+  );
+}
+
+function formatMoscowTime(iso: string) {
+  return iso.slice(11, 16);
+}
+
+function formatMoscowDate(iso: string) {
+  return iso.slice(0, 10);
+}
+
+function SlotsPage() {
+  const { eventTypeId } = useParams();
+  const [eventType, setEventType] = useState<EventType | null>(null);
+  const [slots, setSlots] = useState<Slot[] | null>(null);
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    if (eventTypeId === undefined) {
+      return;
+    }
+
+    void (async () => {
+      const typeResult = await getEventType({
+        baseUrl: window.location.origin,
+        path: { eventTypeId },
+      });
+      if (typeResult.error !== undefined || typeResult.data === undefined) {
+        setNotFound(true);
+        return;
+      }
+
+      setEventType(typeResult.data);
+
+      const slotsResult = await listSlots({
+        baseUrl: window.location.origin,
+        path: { eventTypeId },
+      });
+      if (slotsResult.error !== undefined || slotsResult.data === undefined) {
+        setSlots([]);
+        return;
+      }
+      setSlots(slotsResult.data);
+    })();
+  }, [eventTypeId]);
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-6 py-16">
+      {notFound ? <p className="text-base text-muted-foreground">Тип события не найден.</p> : null}
+      {eventType !== null ? (
+        <>
+          <h1 className="font-heading text-4xl font-medium tracking-tight">{eventType.title}</h1>
+          <p className="text-muted-foreground">{eventType.description}</p>
+          {slots !== null && slots.length === 0 ? (
+            <p className="text-base text-muted-foreground">Свободного времени нет.</p>
+          ) : null}
+          {slots !== null && slots.length > 0 ? (
+            <ul className="grid w-full gap-2">
+              {slots.map((slot) => (
+                <li key={slot.start}>
+                  {`${formatMoscowDate(slot.start)} ${formatMoscowTime(slot.start)}–${formatMoscowTime(slot.end)}`}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+      <Button asChild variant="outline">
+        <Link to="/booking">К типам событий</Link>
       </Button>
     </main>
   );
@@ -197,6 +277,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/booking" element={<BookingPage />} />
+        <Route path="/booking/:eventTypeId" element={<SlotsPage />} />
         <Route path="/owner/event-types" element={<OwnerEventTypesPage />} />
       </Routes>
     </div>

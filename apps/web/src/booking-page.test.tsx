@@ -86,3 +86,25 @@ test("гость видит типы событий: название, опис�
   expect(screen.getByText("60 мин")).toBeInTheDocument();
   expect(screen.queryByText("Запись пока недоступна.")).not.toBeInTheDocument();
 });
+
+test("гость выбирает тип события и открывает страницу слотов", async () => {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = requestUrl(input);
+    if (url.includes("/event-types") && !url.includes("/slots")) {
+      return jsonResponse([
+        {
+          id: "intro",
+          title: "Знакомство",
+          description: "Короткий звонок, чтобы обсудить задачу.",
+          durationMinutes: 30,
+        },
+      ]);
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+
+  renderBookingPage();
+
+  const typeLink = await screen.findByRole("link", { name: /Знакомство/ });
+  expect(typeLink).toHaveAttribute("href", "/booking/intro");
+});
