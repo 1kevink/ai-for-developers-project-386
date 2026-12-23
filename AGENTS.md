@@ -25,6 +25,8 @@
 
 Только Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:`, `chore:`, `revert:`.
 
+Коммит реализации ссылается на тикет, который он закрывает, например `feat: запись на свободный слот (#12)`.
+
 ## CI
 
 `.github/workflows/hexlet-check.yml` не удалять и не переименовывать.
