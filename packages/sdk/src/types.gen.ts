@@ -4,6 +4,24 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type Booking = {
+  id: string;
+  eventTypeId: string;
+  start: string;
+  end: string;
+  guestName: string;
+  guestEmail: string;
+  guestNote: string;
+};
+
+export type CreateBookingRequest = {
+  eventTypeId: string;
+  start: string;
+  guestName: string;
+  guestEmail: string;
+  guestNote?: string;
+};
+
 export type CreateEventTypeRequest = {
   title: string;
   description: string;
@@ -30,6 +48,31 @@ export type ValidationError = {
   code: "validation_error";
   message: string;
 };
+
+export type CreateBookingData = {
+  body: CreateBookingRequest;
+  path?: never;
+  query?: never;
+  url: "/bookings";
+};
+
+export type CreateBookingErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ValidationError;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+  /**
+   * The request has succeeded and a new resource has been created as a result.
+   */
+  201: Booking;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
 
 export type ListEventTypesData = {
   body?: never;

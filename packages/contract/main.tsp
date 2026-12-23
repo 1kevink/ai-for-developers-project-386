@@ -80,3 +80,37 @@ model ListSlotsInvalid {
 @route("/event-types/{eventTypeId}/slots")
 @get
 op listSlots(@path eventTypeId: string): Slot[] | ListSlotsInvalid;
+
+model Booking {
+  id: string;
+  eventTypeId: string;
+  start: offsetDateTime;
+  end: offsetDateTime;
+  guestName: string;
+  guestEmail: string;
+  guestNote: string;
+}
+
+model CreateBookingRequest {
+  eventTypeId: string;
+  start: offsetDateTime;
+  guestName: string;
+  guestEmail: string;
+  guestNote?: string;
+}
+
+model CreateBookingCreated {
+  @statusCode statusCode: 201;
+  @body body: Booking;
+}
+
+model CreateBookingInvalid {
+  @statusCode statusCode: 400;
+  @body body: ValidationError;
+}
+
+@route("/bookings")
+@post
+op createBooking(
+  @body body: CreateBookingRequest,
+): CreateBookingCreated | CreateBookingInvalid;

@@ -1,0 +1,183 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, expect, test, vi } from "vitest";
+
+import App from "./App.tsx";
+
+function renderSlotsPage(eventTypeId = "intro") {
+  return render(
+    <MemoryRouter initialEntries={[`/booking/${eventTypeId}`]}>
+      <App />
+    </MemoryRouter>,
+  );
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function requestUrl(input: RequestInfo | URL) {
+  if (typeof input === "string") {
+    return input;
+  }
+  if (input instanceof URL) {
+    return input.href;
+  }
+  return input.url;
+}
+
+function requestMethod(input: RequestInfo | URL, init?: RequestInit) {
+  if (init?.method !== undefined) {
+    return init.method.toUpperCase();
+  }
+  if (typeof input !== "string" && !(input instanceof URL)) {
+    return input.method.toUpperCase();
+  }
+  return "GET";
+}
+
+async function requestJson(input: RequestInfo | URL, init?: RequestInit) {
+  if (typeof init?.body === "string") {
+    return JSON.parse(init.body) as unknown;
+  }
+  if (typeof input !== "string" && !(input instanceof URL)) {
+    return (await input.json()) as unknown;
+  }
+  return {};
+}
+
+const introType = {
+  id: "intro",
+  title: "Знакомство",
+  description: "Короткий звонок, чтобы обсудить задачу.",
+  durationMinutes: 30,
+};
+
+const slots = [
+  { start: "2026-12-23T10:30:00+03:00", end: "2026-12-23T11:00:00+03:00" },
+  { start: "2026-12-23T11:00:00+03:00", end: "2026-12-23T11:30:00+03:00" },
+];
+
+function stubSlotsApi(onBook?: (body: unknown) => Response) {
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = requestUrl(input);
+    const method = requestMethod(input, init);
+    if (url.includes("/event-types/intro/slots")) {
+      return jsonResponse(slots);
+    }
+    if (url.includes("/event-types/intro")) {
+      return jsonResponse(introType);
+    }
+    if (url.includes("/bookings") && method === "POST") {
+      const body = await requestJson(input, init);
+      return onBook?.(body) ?? jsonResponse({ code: "validation_error", message: "нет" }, 400);
+    }
+    throw new Error(`unexpected fetch: ${method} ${url}`);
+  });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+test("кнопка записи активна, когда выбран слот и заполнены имя с email", async () => {
+  const user = userEvent.setup();
+  stubSlotsApi();
+  renderSlotsPage();
+
+  expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  const submit = screen.getByRole("button", { name: "Записаться" });
+  expect(submit).toBeDisabled();
+
+  await user.click(screen.getByRole("button", { name: "2026-12-23 10:30–11:00" }));
+  expect(submit).toBeDisabled();
+
+  await user.type(screen.getByLabelText("Имя"), "Анна");
+  expect(submit).toBeDisabled();
+
+  await user.type(screen.getByLabelText("Email"), "anna@example.com");
+  expect(submit).toBeEnabled();
+});
+
+test("после успешного бронирования открывается страница подтверждения с типом, временем и именем", async () => {
+  const user = userEvent.setup();
+  stubSlotsApi((body) => {
+    const request = body as {
+      eventTypeId: string;
+      start: string;
+      guestName: string;
+      guestEmail: string;
+      guestNote?: string;
+    };
+    return jsonResponse(
+      {
+        id: "booking-1",
+        eventTypeId: request.eventTypeId,
+        start: request.start,
+        end: "2026-12-23T11:00:00+03:00",
+        guestName: request.guestName,
+        guestEmail: request.guestEmail,
+        guestNote: request.guestNote ?? "",
+      },
+      201,
+    );
+  });
+  renderSlotsPage();
+
+  expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "2026-12-23 10:30–11:00" }));
+  await user.type(screen.getByLabelText("Имя"), "Анна");
+  await user.type(screen.getByLabelText("Email"), "anna@example.com");
+  await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(await screen.findByText("Знакомство")).toBeInTheDocument();
+  expect(screen.getByText("2026-12-23 10:30–11:00")).toBeInTheDocument();
+  expect(screen.getByText("Анна")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "На главную" })).toHaveAttribute("href", "/");
+});
+
+test("со страницы подтверждения нельзя повторно отправить ту же форму", async () => {
+  const user = userEvent.setup();
+  let bookingPosts = 0;
+  stubSlotsApi((body) => {
+    bookingPosts += 1;
+    const request = body as {
+      eventTypeId: string;
+      start: string;
+      guestName: string;
+      guestEmail: string;
+    };
+    return jsonResponse(
+      {
+        id: "booking-1",
+        eventTypeId: request.eventTypeId,
+        start: request.start,
+        end: "2026-12-23T11:00:00+03:00",
+        guestName: request.guestName,
+        guestEmail: request.guestEmail,
+        guestNote: "",
+      },
+      201,
+    );
+  });
+  renderSlotsPage();
+
+  expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "2026-12-23 10:30–11:00" }));
+  await user.type(screen.getByLabelText("Имя"), "Анна");
+  await user.type(screen.getByLabelText("Email"), "anna@example.com");
+  await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(await screen.findByRole("link", { name: "На главную" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Записаться" })).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Имя")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Email")).not.toBeInTheDocument();
+  expect(bookingPosts).toBe(1);
+});

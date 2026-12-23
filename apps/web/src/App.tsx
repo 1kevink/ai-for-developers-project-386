@@ -1,13 +1,15 @@
 import {
+  createBooking,
   createEventType,
   getEventType,
   listEventTypes,
   listSlots,
+  type Booking,
   type EventType,
   type Slot,
 } from "@call-calendar/sdk";
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, Route, Routes, useParams } from "react-router";
+import { Link, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -110,11 +112,22 @@ function formatMoscowDate(iso: string) {
   return iso.slice(0, 10);
 }
 
+function slotLabel(slot: Slot) {
+  return `${formatMoscowDate(slot.start)} ${formatMoscowTime(slot.start)}–${formatMoscowTime(slot.end)}`;
+}
+
 function SlotsPage() {
   const { eventTypeId } = useParams();
+  const navigate = useNavigate();
   const [eventType, setEventType] = useState<EventType | null>(null);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [notFound, setNotFound] = useState(false);
+  const [selectedStart, setSelectedStart] = useState<string | null>(null);
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [guestNote, setGuestNote] = useState("");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (eventTypeId === undefined) {
@@ -145,6 +158,44 @@ function SlotsPage() {
     })();
   }, [eventTypeId]);
 
+  const canSubmit =
+    selectedStart !== null &&
+    guestName.trim().length > 0 &&
+    guestEmail.trim().length > 0 &&
+    !submitting;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (eventTypeId === undefined || selectedStart === null || eventType === null || !canSubmit) {
+      return;
+    }
+
+    setSubmitting(true);
+    setErrorMessage(null);
+
+    const { data, error } = await createBooking({
+      baseUrl: window.location.origin,
+      body: {
+        eventTypeId,
+        start: selectedStart,
+        guestName,
+        guestEmail,
+        guestNote,
+      },
+    });
+
+    if (error !== undefined || data === undefined) {
+      setSubmitting(false);
+      setErrorMessage(error?.message ?? "Не удалось создать бронирование.");
+      return;
+    }
+
+    navigate(`/booking/${eventTypeId}/confirmed`, {
+      replace: true,
+      state: { eventType, booking: data },
+    });
+  }
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-6 py-16">
       {notFound ? <p className="text-base text-muted-foreground">Тип события не найден.</p> : null}
@@ -156,18 +207,102 @@ function SlotsPage() {
             <p className="text-base text-muted-foreground">Свободного времени нет.</p>
           ) : null}
           {slots !== null && slots.length > 0 ? (
-            <ul className="grid w-full gap-2">
-              {slots.map((slot) => (
-                <li key={slot.start}>
-                  {`${formatMoscowDate(slot.start)} ${formatMoscowTime(slot.start)}–${formatMoscowTime(slot.end)}`}
-                </li>
-              ))}
-            </ul>
+            <form
+              className="grid w-full max-w-md gap-4"
+              onSubmit={(event) => void handleSubmit(event)}
+            >
+              <ul className="grid w-full gap-2">
+                {slots.map((slot) => (
+                  <li key={slot.start}>
+                    <Button
+                      type="button"
+                      variant={selectedStart === slot.start ? "default" : "outline"}
+                      onClick={() => setSelectedStart(slot.start)}
+                    >
+                      {slotLabel(slot)}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              <label className="grid gap-1 text-sm">
+                Имя
+                <input
+                  className="rounded-lg border border-input bg-background px-2.5 py-1.5"
+                  value={guestName}
+                  onChange={(event) => setGuestName(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Email
+                <input
+                  className="rounded-lg border border-input bg-background px-2.5 py-1.5"
+                  value={guestEmail}
+                  onChange={(event) => setGuestEmail(event.target.value)}
+                />
+              </label>
+              <label className="grid gap-1 text-sm">
+                Заметка
+                <textarea
+                  className="min-h-24 rounded-lg border border-input bg-background px-2.5 py-1.5"
+                  value={guestNote}
+                  onChange={(event) => setGuestNote(event.target.value)}
+                />
+              </label>
+              {errorMessage !== null ? (
+                <p className="text-sm text-destructive">{errorMessage}</p>
+              ) : null}
+              <Button type="submit" disabled={!canSubmit}>
+                Записаться
+              </Button>
+            </form>
           ) : null}
         </>
       ) : null}
       <Button asChild variant="outline">
         <Link to="/booking">К типам событий</Link>
+      </Button>
+    </main>
+  );
+}
+
+type ConfirmationState = {
+  eventType: EventType;
+  booking: Booking;
+};
+
+function isConfirmationState(value: unknown): value is ConfirmationState {
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  const candidate = value as ConfirmationState;
+  return (
+    candidate.eventType !== undefined &&
+    typeof candidate.eventType.title === "string" &&
+    candidate.booking !== undefined &&
+    typeof candidate.booking.start === "string" &&
+    typeof candidate.booking.end === "string" &&
+    typeof candidate.booking.guestName === "string"
+  );
+}
+
+function ConfirmationPage() {
+  const location = useLocation();
+  const state = isConfirmationState(location.state) ? location.state : null;
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-6 py-16">
+      <h1 className="font-heading text-4xl font-medium tracking-tight">Бронирование создано</h1>
+      {state !== null ? (
+        <>
+          <p>{state.eventType.title}</p>
+          <p>
+            {`${formatMoscowDate(state.booking.start)} ${formatMoscowTime(state.booking.start)}–${formatMoscowTime(state.booking.end)}`}
+          </p>
+          <p>{state.booking.guestName}</p>
+        </>
+      ) : null}
+      <Button asChild variant="outline">
+        <Link to="/">На главную</Link>
       </Button>
     </main>
   );
@@ -277,6 +412,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/booking" element={<BookingPage />} />
+        <Route path="/booking/:eventTypeId/confirmed" element={<ConfirmationPage />} />
         <Route path="/booking/:eventTypeId" element={<SlotsPage />} />
         <Route path="/owner/event-types" element={<OwnerEventTypesPage />} />
       </Routes>

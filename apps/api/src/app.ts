@@ -18,16 +18,39 @@ type Slot = {
   end: string;
 };
 
+type Booking = {
+  id: string;
+  eventTypeId: string;
+  start: string;
+  end: string;
+  guestName: string;
+  guestEmail: string;
+  guestNote: string;
+};
+
+type CreateBookingRequest = {
+  eventTypeId: string;
+  start: string;
+  guestName: string;
+  guestEmail: string;
+  guestNote: string;
+};
+
 const MOSCOW_OFFSET_MS = 3 * 60 * 60 * 1000;
 const BOOKING_WINDOW_DAYS = 14;
 const WORKDAY_START_MINUTES = 9 * 60;
 const WORKDAY_END_MINUTES = 18 * 60;
 
 const eventTypes: EventType[] = [];
+const bookings: Booking[] = [];
 let clockNow = () => new Date();
 
 export function resetEventTypes() {
   eventTypes.length = 0;
+}
+
+export function resetBookings() {
+  bookings.length = 0;
 }
 
 export function setClock(now: () => Date) {
@@ -67,6 +90,66 @@ function parseCreateEventTypeRequest(body: unknown): CreateEventTypeRequest | { 
   }
 
   return { title, description, durationMinutes };
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function parseCreateBookingRequest(body: unknown): CreateBookingRequest | { error: string } {
+  if (body === null || typeof body !== "object") {
+    return { error: "Тело запроса должно быть объектом." };
+  }
+
+  const { eventTypeId, start, guestName, guestEmail, guestNote } = body as Record<string, unknown>;
+
+  if (typeof eventTypeId !== "string" || eventTypeId.length < 1) {
+    return { error: "Нужен идентификатор типа события." };
+  }
+
+  if (typeof start !== "string" || Number.isNaN(Date.parse(start))) {
+    return { error: "Начало слота должно быть датой и временем." };
+  }
+
+  if (typeof guestName !== "string") {
+    return { error: "Имя гостя должно быть непустой строкой до 100 символов." };
+  }
+  const trimmedName = guestName.trim();
+  if (trimmedName.length < 1 || trimmedName.length > 100) {
+    return { error: "Имя гостя должно быть непустой строкой до 100 символов." };
+  }
+
+  if (typeof guestEmail !== "string") {
+    return {
+      error: "Email гостя должен быть похож на адрес почты и быть не длиннее 254 символов.",
+    };
+  }
+  const trimmedEmail = guestEmail.trim();
+  if (trimmedEmail.length < 1 || trimmedEmail.length > 254 || !EMAIL_PATTERN.test(trimmedEmail)) {
+    return {
+      error: "Email гостя должен быть похож на адрес почты и быть не длиннее 254 символов.",
+    };
+  }
+
+  if (guestNote === undefined) {
+    return {
+      eventTypeId,
+      start,
+      guestName: trimmedName,
+      guestEmail: trimmedEmail,
+      guestNote: "",
+    };
+  }
+
+  if (typeof guestNote !== "string" || guestNote.length > 1000) {
+    return { error: "Заметка должна быть строкой до 1000 символов." };
+  }
+
+  return {
+    eventTypeId,
+    start,
+    guestName: trimmedName,
+    guestEmail: trimmedEmail,
+    guestNote: guestNote.length === 0 ? "" : guestNote,
+  };
 }
 
 function pad(value: number) {
@@ -182,6 +265,44 @@ app.post("/event-types", async (c) => {
   };
   eventTypes.push(eventType);
   return c.json(eventType, 201);
+});
+
+app.post("/bookings", async (c) => {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(validationError("Тело запроса должно быть JSON."), 400);
+  }
+
+  const parsed = parseCreateBookingRequest(body);
+  if ("error" in parsed) {
+    return c.json(validationError(parsed.error), 400);
+  }
+
+  const eventType = eventTypes.find((item) => item.id === parsed.eventTypeId);
+  if (eventType === undefined) {
+    return c.json(validationError("Тип события не найден."), 400);
+  }
+
+  const slot = listFreeSlots(eventType.durationMinutes).find(
+    (item) => Date.parse(item.start) === Date.parse(parsed.start),
+  );
+  if (slot === undefined) {
+    return c.json(validationError("Выбранное время недоступно для записи."), 400);
+  }
+
+  const booking: Booking = {
+    id: crypto.randomUUID(),
+    eventTypeId: eventType.id,
+    start: slot.start,
+    end: slot.end,
+    guestName: parsed.guestName,
+    guestEmail: parsed.guestEmail,
+    guestNote: parsed.guestNote,
+  };
+  bookings.push(booking);
+  return c.json(booking, 201);
 });
 
 export default app;

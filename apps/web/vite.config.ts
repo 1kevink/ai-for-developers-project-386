@@ -18,6 +18,7 @@ export default defineConfig({
     proxy: {
       "/health": "http://127.0.0.1:3000",
       "/event-types": "http://127.0.0.1:3000",
+      "/bookings": "http://127.0.0.1:3000",
     },
   },
 });
