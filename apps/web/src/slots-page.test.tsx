@@ -63,10 +63,10 @@ test("гость видит свободные слоты выбранного �
   expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
   expect(screen.getByText("2026-12-23 10:30–11:00")).toBeInTheDocument();
   expect(screen.getByText("2026-12-23 11:00–11:30")).toBeInTheDocument();
-  expect(screen.queryByText("Свободного времени нет.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Свободных слотов нет.")).not.toBeInTheDocument();
 });
 
-test("гость видит, что свободного времени нет, если слотов нет", async () => {
+test("гость видит, что свободных слотов нет, если слотов нет", async () => {
   vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
     const url = requestUrl(input);
     if (url.includes("/event-types/intro/slots")) {
@@ -80,7 +80,7 @@ test("гость видит, что свободного времени нет, 
 
   renderSlotsPage();
 
-  expect(await screen.findByText("Свободного времени нет.")).toBeInTheDocument();
+  expect(await screen.findByText("Свободных слотов нет.")).toBeInTheDocument();
 });
 
 test("гость видит, что тип события не найден, если ссылка ведёт на неизвестный тип", async () => {
@@ -101,5 +101,5 @@ test("гость видит, что тип события не найден, е�
   renderSlotsPage("missing");
 
   expect(await screen.findByText("Тип события не найден.")).toBeInTheDocument();
-  expect(screen.queryByText("Свободного времени нет.")).not.toBeInTheDocument();
+  expect(screen.queryByText("Свободных слотов нет.")).not.toBeInTheDocument();
 });

@@ -223,7 +223,10 @@ function SlotsPage() {
           <h1 className="font-heading text-4xl font-medium tracking-tight">{eventType.title}</h1>
           <p className="text-muted-foreground">{eventType.description}</p>
           {slots !== null && slots.length === 0 ? (
-            <p className="text-base text-muted-foreground">Свободного времени нет.</p>
+            <p className="text-base text-muted-foreground">Свободных слотов нет.</p>
+          ) : null}
+          {errorMessage !== null ? (
+            <p className="text-sm text-destructive">{errorMessage}</p>
           ) : null}
           {slots !== null && slots.length > 0 ? (
             <form
@@ -267,9 +270,6 @@ function SlotsPage() {
                   onChange={(event) => setGuestNote(event.target.value)}
                 />
               </label>
-              {errorMessage !== null ? (
-                <p className="text-sm text-destructive">{errorMessage}</p>
-              ) : null}
               <Button type="submit" disabled={!canSubmit}>
                 Записаться
               </Button>

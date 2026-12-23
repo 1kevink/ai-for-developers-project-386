@@ -187,6 +187,44 @@ test("после 409 гость остаётся на странице слот�
   expect(screen.getByRole("button", { name: "Записаться" })).toBeEnabled();
 });
 
+test("после 409 на последний свободный слот гость видит, что время занято, даже если слотов больше нет", async () => {
+  const user = userEvent.setup();
+  const lastSlot = { start: "2026-12-23T10:30:00+03:00", end: "2026-12-23T11:00:00+03:00" };
+  let listedSlots = [lastSlot];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = requestUrl(input);
+    const method = requestMethod(input, init);
+    if (url.includes("/event-types/intro/slots")) {
+      return jsonResponse(listedSlots);
+    }
+    if (url.includes("/event-types/intro")) {
+      return jsonResponse(introType);
+    }
+    if (url.includes("/bookings") && method === "POST") {
+      listedSlots = [];
+      return jsonResponse(
+        {
+          code: "slot_conflict",
+          message: "Это время уже занято.",
+        },
+        409,
+      );
+    }
+    throw new Error(`unexpected fetch: ${method} ${url}`);
+  });
+  renderSlotsPage();
+
+  expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "2026-12-23 10:30–11:00" }));
+  await user.type(screen.getByLabelText("Имя"), "Анна");
+  await user.type(screen.getByLabelText("Email"), "anna@example.com");
+  await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(await screen.findByText("Это время уже занято.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  expect(screen.queryByText("Бронирование создано")).not.toBeInTheDocument();
+});
+
 test("со страницы подтверждения нельзя повторно отправить ту же форму", async () => {
   const user = userEvent.setup();
   let bookingPosts = 0;
