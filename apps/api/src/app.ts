@@ -36,6 +36,14 @@ type CreateBookingRequest = {
   guestNote: string;
 };
 
+type Meeting = Booking & {
+  eventType: {
+    id: string;
+    title: string;
+    durationMinutes: number;
+  };
+};
+
 const MOSCOW_OFFSET_MS = 3 * 60 * 60 * 1000;
 const BOOKING_WINDOW_DAYS = 14;
 const WORKDAY_START_MINUTES = 9 * 60;
@@ -325,6 +333,30 @@ app.post("/bookings", async (c) => {
   };
   bookings.push(booking);
   return c.json(booking, 201);
+});
+
+app.get("/meetings", (c) => {
+  const now = clockNow();
+  const meetings: Meeting[] = [];
+  for (const booking of bookings) {
+    if (Date.parse(booking.end) <= now.getTime()) {
+      continue;
+    }
+    const eventType = eventTypes.find((item) => item.id === booking.eventTypeId);
+    if (eventType === undefined) {
+      continue;
+    }
+    meetings.push({
+      ...booking,
+      eventType: {
+        id: eventType.id,
+        title: eventType.title,
+        durationMinutes: eventType.durationMinutes,
+      },
+    });
+  }
+  meetings.sort((left, right) => Date.parse(left.start) - Date.parse(right.start));
+  return c.json(meetings);
 });
 
 export default app;

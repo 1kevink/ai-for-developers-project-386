@@ -3,9 +3,11 @@ import {
   createEventType,
   getEventType,
   listEventTypes,
+  listMeetings,
   listSlots,
   type Booking,
   type EventType,
+  type Meeting,
   type Slot,
 } from "@call-calendar/sdk";
 import { type FormEvent, useEffect, useState } from "react";
@@ -422,6 +424,55 @@ function OwnerEventTypesPage() {
   );
 }
 
+function OwnerMeetingsPage() {
+  const [meetings, setMeetings] = useState<Meeting[] | null>(null);
+
+  useEffect(() => {
+    void listMeetings({ baseUrl: window.location.origin }).then(({ data, error }) => {
+      if (error !== undefined || data === undefined) {
+        return;
+      }
+      setMeetings(data);
+    });
+  }, []);
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-8 px-6 py-16">
+      <h1 className="font-heading text-4xl font-medium tracking-tight">Встречи</h1>
+      {meetings !== null && meetings.length === 0 ? (
+        <p className="text-base text-muted-foreground">Предстоящих встреч нет.</p>
+      ) : null}
+      {meetings !== null && meetings.length > 0 ? (
+        <ul className="grid w-full gap-4">
+          {meetings.map((meeting) => (
+            <li key={meeting.id}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <h2 className="font-heading text-base leading-snug font-medium">
+                      {meeting.eventType.title}
+                    </h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-2">
+                  <p>
+                    {`${formatMoscowDate(meeting.start)} ${formatMoscowTime(meeting.start)}–${formatMoscowTime(meeting.end)}`}
+                  </p>
+                  <p>{meeting.guestName}</p>
+                  <p>{meeting.guestEmail}</p>
+                  {meeting.guestNote.length > 0 ? (
+                    <p className="text-muted-foreground">{meeting.guestNote}</p>
+                  ) : null}
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </main>
+  );
+}
+
 function App() {
   return (
     <div className="min-h-svh bg-background">
@@ -432,6 +483,7 @@ function App() {
         <Route path="/booking/:eventTypeId/confirmed" element={<ConfirmationPage />} />
         <Route path="/booking/:eventTypeId" element={<SlotsPage />} />
         <Route path="/owner/event-types" element={<OwnerEventTypesPage />} />
+        <Route path="/owner/meetings" element={<OwnerMeetingsPage />} />
       </Routes>
     </div>
   );
