@@ -17,13 +17,15 @@
 - `mise run dev` — daemons `api` и `web`
 - `mise daemons` / `mise daemons stop` — статус и остановка
 - `mise run generate` — TypeSpec → OpenAPI → SDK
-- `mise run check` — generate, сверка сгенерированных файлов, lint, format, typecheck, дымовой тест
+- `mise run check` — generate, сверка сгенерированных файлов, lint, format, typecheck, API-тесты и браузерный сценарий Playwright против живых API и веба
 
 Локальные git-хуки: `hk`. На commit — быстрые проверки, полный `mise run check` гоняется в GitHub Actions.
 
 ## Коммиты
 
 Только Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`, `ci:`, `chore:`, `revert:`.
+
+Коммит реализации ссылается на тикет, который он закрывает, например `feat: запись на свободный слот (#12)`.
 
 ## CI
 

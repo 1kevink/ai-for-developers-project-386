@@ -9,6 +9,12 @@ tsp-output/
 .vitest/
 coverage/
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
 # TypeScript
 *.tsbuildinfo
 

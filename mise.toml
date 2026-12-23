@@ -14,7 +14,7 @@ postinstall = ["pnpm install", "hk install --mise"]
 
 [tasks.setup]
 description = "Install mise tools and workspace dependencies"
-run = ["mise install", "pnpm install"]
+run = ["mise install", "pnpm install", "pnpm exec playwright install chromium"]
 
 [tasks.generate]
 description = "Compile TypeSpec to OpenAPI and generate the TypeScript SDK"
@@ -36,15 +36,20 @@ run = "pnpm typecheck"
 description = "Run Vitest"
 run = "pnpm test"
 
+[tasks.e2e]
+description = "Run the Playwright browser scenario against live API and web"
+run = "pnpm test:e2e"
+
 [tasks.check]
-description = "Generate, lint, format, typecheck, and smoke-test"
+description = "Generate, lint, format, typecheck, API tests, and Playwright"
 run = [
   "node scripts/check-generated.mjs",
   "pnpm lint",
   "pnpm fmt:check",
   "pnpm typecheck",
   "pnpm test",
-  "arbitre --shellcheck= .github/workflows/check.yml",
+  "pnpm test:e2e",
+  "arbitre --shellcheck= .github/workflows/check.yml .github/workflows/release-please.yml",
 ]
 
 [daemons.api]
