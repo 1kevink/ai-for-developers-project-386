@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/1kevink/ai-for-developers-project-386/compare/call-calendar-v1.0.1...call-calendar-v1.1.0) (2026-12-23)
+
+
+### Features
+
+* упаковать приложение в Docker для запуска по PORT ([f21c4fc](https://github.com/1kevink/ai-for-developers-project-386/commit/f21c4fc58597a310aff5b5274c4804b4121e6dd6))
+
 ## [1.0.1](https://github.com/1kevink/ai-for-developers-project-386/compare/call-calendar-v1.0.0...call-calendar-v1.0.1) (2026-12-23)
 
 
