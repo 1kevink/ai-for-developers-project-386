@@ -4,9 +4,32 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type EventType = {
+  id: string;
+  title: string;
+  description: string;
+  durationMinutes: number;
+};
+
 export type HealthStatus = {
   status: "ok";
 };
+
+export type ListEventTypesData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/event-types";
+};
+
+export type ListEventTypesResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: Array<EventType>;
+};
+
+export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
 
 export type HealthData = {
   body?: never;

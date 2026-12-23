@@ -12,3 +12,14 @@ model HealthStatus {
 @route("/health")
 @get
 op health(): HealthStatus;
+
+model EventType {
+  id: string;
+  title: string;
+  description: string;
+  durationMinutes: int32;
+}
+
+@route("/event-types")
+@get
+op listEventTypes(): EventType[];

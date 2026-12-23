@@ -36,7 +36,7 @@ test("гость переходит с главной страницы на ст
   await user.click(screen.getByRole("link", { name: "Записаться" }));
 
   expect(screen.getByRole("heading", { name: "Запись на звонок" })).toBeInTheDocument();
-  expect(screen.getByText("Запись появится позже.")).toBeInTheDocument();
+  expect(await screen.findByText("Запись пока недоступна.")).toBeInTheDocument();
 });
 
 test("гость возвращается со страницы записи на главную страницу", async () => {

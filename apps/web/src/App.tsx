@@ -1,3 +1,5 @@
+import { listEventTypes, type EventType } from "@call-calendar/sdk";
+import { useEffect, useState } from "react";
 import { Link, Route, Routes } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -46,10 +48,44 @@ function HomePage() {
 }
 
 function BookingPage() {
+  const [eventTypes, setEventTypes] = useState<EventType[] | null>(null);
+
+  useEffect(() => {
+    void listEventTypes({ baseUrl: window.location.origin }).then(({ data, error }) => {
+      if (error !== undefined || data === undefined) {
+        return;
+      }
+      setEventTypes(data);
+    });
+  }, []);
+
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col items-start gap-5 px-6 py-16">
       <h1 className="font-heading text-4xl font-medium tracking-tight">Запись на звонок</h1>
-      <p className="text-base text-muted-foreground">Запись появится позже.</p>
+      {eventTypes !== null && eventTypes.length === 0 ? (
+        <p className="text-base text-muted-foreground">Запись пока недоступна.</p>
+      ) : null}
+      {eventTypes !== null && eventTypes.length > 0 ? (
+        <ul className="grid w-full gap-4">
+          {eventTypes.map((eventType) => (
+            <li key={eventType.id}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    <h2 className="font-heading text-base leading-snug font-medium">
+                      {eventType.title}
+                    </h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-2">
+                  <p className="text-muted-foreground">{eventType.description}</p>
+                  <p>{eventType.durationMinutes} мин</p>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Button asChild variant="outline">
         <Link to="/">На главную</Link>
       </Button>

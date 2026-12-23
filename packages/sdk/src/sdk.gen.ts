@@ -2,7 +2,12 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from "./client";
 import { client } from "./client.gen";
-import type { HealthData, HealthResponses } from "./types.gen";
+import type {
+  HealthData,
+  HealthResponses,
+  ListEventTypesData,
+  ListEventTypesResponses,
+} from "./types.gen";
 
 export type Options<
   TData extends TDataShape = TDataShape,
@@ -21,6 +26,14 @@ export type Options<
    */
   meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
+
+export const listEventTypes = <ThrowOnError extends boolean = false>(
+  options?: Options<ListEventTypesData, ThrowOnError>,
+): RequestResult<ListEventTypesResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListEventTypesResponses, unknown, ThrowOnError>({
+    url: "/event-types",
+    ...options,
+  });
 
 export const health = <ThrowOnError extends boolean = false>(
   options?: Options<HealthData, ThrowOnError>,
