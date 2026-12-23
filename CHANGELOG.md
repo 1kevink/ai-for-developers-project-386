@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/1kevink/ai-for-developers-project-386/compare/call-calendar-v1.0.0...call-calendar-v1.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* не проверять формат CHANGELOG.md от release-please ([c571777](https://github.com/1kevink/ai-for-developers-project-386/commit/c571777957494fb2685bda60d3f3183855b8ad48))
+
 ## 1.0.0 (2026-12-23)
 
 
