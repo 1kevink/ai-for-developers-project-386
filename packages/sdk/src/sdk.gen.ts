@@ -16,6 +16,8 @@ import type {
   HealthResponses,
   ListEventTypesData,
   ListEventTypesResponses,
+  ListMeetingsData,
+  ListMeetingsResponses,
   ListSlotsData,
   ListSlotsErrors,
   ListSlotsResponses,
@@ -92,5 +94,13 @@ export const health = <ThrowOnError extends boolean = false>(
 ): RequestResult<HealthResponses, unknown, ThrowOnError> =>
   (options?.client ?? client).get<HealthResponses, unknown, ThrowOnError>({
     url: "/health",
+    ...options,
+  });
+
+export const listMeetings = <ThrowOnError extends boolean = false>(
+  options?: Options<ListMeetingsData, ThrowOnError>,
+): RequestResult<ListMeetingsResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<ListMeetingsResponses, unknown, ThrowOnError>({
+    url: "/meetings",
     ...options,
   });

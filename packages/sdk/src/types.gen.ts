@@ -39,6 +39,23 @@ export type HealthStatus = {
   status: "ok";
 };
 
+export type Meeting = {
+  id: string;
+  eventTypeId: string;
+  start: string;
+  end: string;
+  guestName: string;
+  guestEmail: string;
+  guestNote: string;
+  eventType: MeetingEventType;
+};
+
+export type MeetingEventType = {
+  id: string;
+  title: string;
+  durationMinutes: number;
+};
+
 export type Slot = {
   start: string;
   end: string;
@@ -184,3 +201,19 @@ export type HealthResponses = {
 };
 
 export type HealthResponse = HealthResponses[keyof HealthResponses];
+
+export type ListMeetingsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/meetings";
+};
+
+export type ListMeetingsResponses = {
+  /**
+   * The request has succeeded.
+   */
+  200: Array<Meeting>;
+};
+
+export type ListMeetingsResponse = ListMeetingsResponses[keyof ListMeetingsResponses];

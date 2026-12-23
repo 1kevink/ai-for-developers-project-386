@@ -114,3 +114,18 @@ model CreateBookingInvalid {
 op createBooking(
   @body body: CreateBookingRequest,
 ): CreateBookingCreated | CreateBookingInvalid;
+
+model MeetingEventType {
+  id: string;
+  title: string;
+  durationMinutes: int32;
+}
+
+model Meeting {
+  ...Booking;
+  eventType: MeetingEventType;
+}
+
+@route("/meetings")
+@get
+op listMeetings(): Meeting[];
