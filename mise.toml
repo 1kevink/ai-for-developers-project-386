@@ -44,7 +44,7 @@ run = [
   "pnpm fmt:check",
   "pnpm typecheck",
   "pnpm test",
-  "arbitre --shellcheck= .github/workflows/check.yml",
+  "arbitre --shellcheck= .github/workflows/check.yml .github/workflows/release-please.yml",
 ]
 
 [daemons.api]
