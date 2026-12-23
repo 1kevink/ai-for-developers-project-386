@@ -4,6 +4,12 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type CreateEventTypeRequest = {
+  title: string;
+  description: string;
+  durationMinutes: number;
+};
+
 export type EventType = {
   id: string;
   title: string;
@@ -13,6 +19,11 @@ export type EventType = {
 
 export type HealthStatus = {
   status: "ok";
+};
+
+export type ValidationError = {
+  code: "validation_error";
+  message: string;
 };
 
 export type ListEventTypesData = {
@@ -30,6 +41,31 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+  body: CreateEventTypeRequest;
+  path?: never;
+  query?: never;
+  url: "/event-types";
+};
+
+export type CreateEventTypeErrors = {
+  /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: ValidationError;
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+  /**
+   * The request has succeeded and a new resource has been created as a result.
+   */
+  201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
 
 export type HealthData = {
   body?: never;

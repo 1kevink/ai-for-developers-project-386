@@ -3,6 +3,9 @@
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from "./client";
 import { client } from "./client.gen";
 import type {
+  CreateEventTypeData,
+  CreateEventTypeErrors,
+  CreateEventTypeResponses,
   HealthData,
   HealthResponses,
   ListEventTypesData,
@@ -33,6 +36,18 @@ export const listEventTypes = <ThrowOnError extends boolean = false>(
   (options?.client ?? client).get<ListEventTypesResponses, unknown, ThrowOnError>({
     url: "/event-types",
     ...options,
+  });
+
+export const createEventType = <ThrowOnError extends boolean = false>(
+  options: Options<CreateEventTypeData, ThrowOnError>,
+): RequestResult<CreateEventTypeResponses, CreateEventTypeErrors, ThrowOnError> =>
+  (options.client ?? client).post<CreateEventTypeResponses, CreateEventTypeErrors, ThrowOnError>({
+    url: "/event-types",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
   });
 
 export const health = <ThrowOnError extends boolean = false>(

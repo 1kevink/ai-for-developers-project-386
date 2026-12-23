@@ -20,6 +20,40 @@ model EventType {
   durationMinutes: int32;
 }
 
+model CreateEventTypeRequest {
+  @minLength(1)
+  @maxLength(100)
+  title: string;
+
+  @maxLength(1000)
+  description: string;
+
+  @minValue(5)
+  @maxValue(480)
+  durationMinutes: int32;
+}
+
+model ValidationError {
+  code: "validation_error";
+  message: string;
+}
+
 @route("/event-types")
 @get
 op listEventTypes(): EventType[];
+
+model CreateEventTypeCreated {
+  @statusCode statusCode: 201;
+  @body body: EventType;
+}
+
+model CreateEventTypeInvalid {
+  @statusCode statusCode: 400;
+  @body body: ValidationError;
+}
+
+@route("/event-types")
+@post
+op createEventType(
+  @body body: CreateEventTypeRequest,
+): CreateEventTypeCreated | CreateEventTypeInvalid;

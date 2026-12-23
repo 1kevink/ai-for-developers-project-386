@@ -27,6 +27,8 @@ test("гость открывает главную страницу и види�
   expect(screen.getByText("Что доступно прямо сейчас")).toBeInTheDocument();
   expect(screen.getByText("Здесь будет доступное время для записи.")).toBeInTheDocument();
   expect(screen.queryByText("Статус API:")).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /тип/i })).not.toBeInTheDocument();
+  expect(document.querySelector('a[href^="/owner"]')).toBeNull();
 });
 
 test("гость переходит с главной страницы на страницу записи", async () => {
