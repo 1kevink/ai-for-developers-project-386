@@ -1,5 +1,5 @@
 import { serve } from "@hono/node-server";
-import { createBooking, createEventType } from "@call-calendar/sdk";
+import { createBooking, createEventType, listSlots } from "@call-calendar/sdk";
 import { afterAll, beforeEach, expect, test } from "vitest";
 
 import app, { resetBookings, resetClock, resetEventTypes, setClock } from "./src/app.ts";
@@ -44,17 +44,25 @@ async function apiBaseUrl() {
   return `http://127.0.0.1:${address.port}`;
 }
 
-async function createThirtyMinuteType(baseUrl: string) {
+async function createEventTypeWithDuration(
+  baseUrl: string,
+  durationMinutes: number,
+  title: string,
+) {
   const created = await createEventType({
     baseUrl,
     body: {
-      title: "Знакомство",
+      title,
       description: "Короткий звонок, чтобы обсудить задачу.",
-      durationMinutes: 30,
+      durationMinutes,
     },
   });
   expect(created.data?.id).toEqual(expect.any(String));
   return created.data!.id;
+}
+
+async function createThirtyMinuteType(baseUrl: string) {
+  return createEventTypeWithDuration(baseUrl, 30, "Знакомство");
 }
 
 test("POST /bookings создаёт бронирование на свободный слот и возвращает 201", async () => {
@@ -243,6 +251,179 @@ test.each([
     code: "validation_error",
     message: expect.any(String),
   });
+});
+
+test("POST /bookings на уже занятый слот возвращает 409 slot_conflict и не создаёт бронь", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T10:00:00+03:00"));
+  const eventTypeId = await createThirtyMinuteType(baseUrl);
+
+  const first = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId,
+      start: "2026-12-23T10:30:00+03:00",
+      guestName: "Анна",
+      guestEmail: "anna@example.com",
+    },
+  });
+  expect(first.response?.status).toBe(201);
+
+  const second = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId,
+      start: "2026-12-23T10:30:00+03:00",
+      guestName: "Борис",
+      guestEmail: "boris@example.com",
+    },
+  });
+
+  expect(second.data).toBeUndefined();
+  expect(second.response?.status).toBe(409);
+  expect(second.error).toEqual({
+    code: "slot_conflict",
+    message: expect.any(String),
+  });
+  expect(second.error?.message.length).toBeGreaterThan(0);
+});
+
+test("POST /bookings на примыкающий слот после 10:00–11:00 возвращает 201", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T08:00:00+03:00"));
+  const hourlyTypeId = await createEventTypeWithDuration(baseUrl, 60, "Консультация");
+  const halfHourTypeId = await createThirtyMinuteType(baseUrl);
+
+  const first = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId: hourlyTypeId,
+      start: "2026-12-23T10:00:00+03:00",
+      guestName: "Анна",
+      guestEmail: "anna@example.com",
+    },
+  });
+  expect(first.response?.status).toBe(201);
+  expect(first.data?.end).toBe("2026-12-23T11:00:00+03:00");
+
+  const adjacent = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId: halfHourTypeId,
+      start: "2026-12-23T11:00:00+03:00",
+      guestName: "Борис",
+      guestEmail: "boris@example.com",
+    },
+  });
+
+  expect(adjacent.error).toBeUndefined();
+  expect(adjacent.response?.status).toBe(201);
+  expect(adjacent.data?.start).toBe("2026-12-23T11:00:00+03:00");
+  expect(adjacent.data?.end).toBe("2026-12-23T11:30:00+03:00");
+});
+
+test("POST /bookings с частичным пересечением разных длительностей возвращает 409 slot_conflict", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T08:00:00+03:00"));
+  const hourlyTypeId = await createEventTypeWithDuration(baseUrl, 60, "Консультация");
+  const halfHourTypeId = await createThirtyMinuteType(baseUrl);
+
+  const first = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId: hourlyTypeId,
+      start: "2026-12-23T10:00:00+03:00",
+      guestName: "Анна",
+      guestEmail: "anna@example.com",
+    },
+  });
+  expect(first.response?.status).toBe(201);
+
+  const overlapping = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId: halfHourTypeId,
+      start: "2026-12-23T10:30:00+03:00",
+      guestName: "Борис",
+      guestEmail: "boris@example.com",
+    },
+  });
+
+  expect(overlapping.data).toBeUndefined();
+  expect(overlapping.response?.status).toBe(409);
+  expect(overlapping.error).toEqual({
+    code: "slot_conflict",
+    message: expect.any(String),
+  });
+
+  const remaining = await listSlots({
+    baseUrl,
+    path: { eventTypeId: halfHourTypeId },
+  });
+  expect(remaining.data?.some((slot) => slot.start === "2026-12-23T10:30:00+03:00")).toBe(false);
+  expect(remaining.data?.some((slot) => slot.start === "2026-12-23T11:00:00+03:00")).toBe(true);
+});
+
+test("два параллельных POST /bookings на пересекающиеся слоты дают один 201 и один 409", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T10:00:00+03:00"));
+  const eventTypeId = await createThirtyMinuteType(baseUrl);
+  const start = "2026-12-23T10:30:00+03:00";
+
+  const [first, second] = await Promise.all([
+    createBooking({
+      baseUrl,
+      body: {
+        eventTypeId,
+        start,
+        guestName: "Анна",
+        guestEmail: "anna@example.com",
+      },
+    }),
+    createBooking({
+      baseUrl,
+      body: {
+        eventTypeId,
+        start,
+        guestName: "Борис",
+        guestEmail: "boris@example.com",
+      },
+    }),
+  ]);
+
+  const statuses = [first.response?.status, second.response?.status].sort();
+  expect(statuses).toEqual([201, 409]);
+
+  const winner = first.response?.status === 201 ? first : second;
+  const loser = first.response?.status === 409 ? first : second;
+  expect(winner.data?.start).toBe(start);
+  expect(loser.data).toBeUndefined();
+  expect(loser.error).toEqual({
+    code: "slot_conflict",
+    message: expect.any(String),
+  });
+
+  const retry = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId,
+      start,
+      guestName: "Вера",
+      guestEmail: "vera@example.com",
+    },
+  });
+  expect(retry.response?.status).toBe(409);
+
+  const adjacent = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId,
+      start: "2026-12-23T11:00:00+03:00",
+      guestName: "Вера",
+      guestEmail: "vera@example.com",
+    },
+  });
+  expect(adjacent.response?.status).toBe(201);
 });
 
 test("POST /bookings позволяет тому же email занять другой свободный слот", async () => {

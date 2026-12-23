@@ -38,6 +38,11 @@ model ValidationError {
   message: string;
 }
 
+model SlotConflict {
+  code: "slot_conflict";
+  message: string;
+}
+
 @route("/event-types")
 @get
 op listEventTypes(): EventType[];
@@ -109,8 +114,13 @@ model CreateBookingInvalid {
   @body body: ValidationError;
 }
 
+model CreateBookingConflict {
+  @statusCode statusCode: 409;
+  @body body: SlotConflict;
+}
+
 @route("/bookings")
 @post
 op createBooking(
   @body body: CreateBookingRequest,
-): CreateBookingCreated | CreateBookingInvalid;
+): CreateBookingCreated | CreateBookingInvalid | CreateBookingConflict;

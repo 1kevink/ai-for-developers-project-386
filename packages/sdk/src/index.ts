@@ -43,5 +43,6 @@ export type {
   ListSlotsResponse,
   ListSlotsResponses,
   Slot,
+  SlotConflict,
   ValidationError,
 } from "./types.gen";

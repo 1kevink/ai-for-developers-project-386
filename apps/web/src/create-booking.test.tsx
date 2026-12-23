@@ -143,6 +143,50 @@ test("после успешного бронирования открывает�
   expect(screen.getByRole("link", { name: "На главную" })).toHaveAttribute("href", "/");
 });
 
+test("после 409 гость остаётся на странице слотов, видит что время занято и может выбрать другой слот", async () => {
+  const user = userEvent.setup();
+  let listedSlots = slots;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = requestUrl(input);
+    const method = requestMethod(input, init);
+    if (url.includes("/event-types/intro/slots")) {
+      return jsonResponse(listedSlots);
+    }
+    if (url.includes("/event-types/intro")) {
+      return jsonResponse(introType);
+    }
+    if (url.includes("/bookings") && method === "POST") {
+      listedSlots = [{ start: "2026-12-23T11:00:00+03:00", end: "2026-12-23T11:30:00+03:00" }];
+      return jsonResponse(
+        {
+          code: "slot_conflict",
+          message: "Это время уже занято.",
+        },
+        409,
+      );
+    }
+    throw new Error(`unexpected fetch: ${method} ${url}`);
+  });
+  renderSlotsPage();
+
+  expect(await screen.findByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "2026-12-23 10:30–11:00" }));
+  await user.type(screen.getByLabelText("Имя"), "Анна");
+  await user.type(screen.getByLabelText("Email"), "anna@example.com");
+  await user.click(screen.getByRole("button", { name: "Записаться" }));
+
+  expect(await screen.findByText("Это время уже занято.")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Знакомство" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Записаться" })).toBeInTheDocument();
+  expect(screen.queryByText("Бронирование создано")).not.toBeInTheDocument();
+
+  expect(await screen.findByRole("button", { name: "2026-12-23 11:00–11:30" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "2026-12-23 10:30–11:00" })).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "2026-12-23 11:00–11:30" }));
+  expect(screen.getByRole("button", { name: "Записаться" })).toBeEnabled();
+});
+
 test("со страницы подтверждения нельзя повторно отправить ту же форму", async () => {
   const user = userEvent.setup();
   let bookingPosts = 0;

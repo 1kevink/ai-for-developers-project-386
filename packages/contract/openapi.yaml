@@ -21,6 +21,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationError"
+        "409":
+          description: The request conflicts with the current state of the server.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SlotConflict"
       requestBody:
         required: true
         content:
@@ -224,6 +230,18 @@ components:
         end:
           type: string
           format: date-time
+    SlotConflict:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          enum:
+            - slot_conflict
+        message:
+          type: string
     ValidationError:
       type: object
       required:

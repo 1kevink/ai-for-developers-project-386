@@ -1,8 +1,8 @@
 import { serve } from "@hono/node-server";
-import { createEventType, getEventType, listSlots } from "@call-calendar/sdk";
+import { createBooking, createEventType, getEventType, listSlots } from "@call-calendar/sdk";
 import { afterAll, beforeEach, expect, test } from "vitest";
 
-import app, { resetClock, resetEventTypes, setClock } from "./src/app.ts";
+import app, { resetBookings, resetClock, resetEventTypes, setClock } from "./src/app.ts";
 
 const server = serve({
   fetch: app.fetch,
@@ -23,6 +23,7 @@ afterAll(async () => {
 
 beforeEach(() => {
   resetEventTypes();
+  resetBookings();
   resetClock();
 });
 
@@ -240,6 +241,72 @@ test("GET /event-types/{eventTypeId}/slots не делает слот из ос�
     "2026-12-23T16:30:00+03:00",
   ]);
   expect(today.at(-1)?.end).toBe("2026-12-23T17:20:00+03:00");
+});
+
+test("GET /event-types/{eventTypeId}/slots скрывает слоты, пересекающиеся с бронью того же типа", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T10:00:00+03:00"));
+  const eventTypeId = await createThirtyMinuteType(baseUrl);
+
+  const booked = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId,
+      start: "2026-12-23T10:30:00+03:00",
+      guestName: "Анна",
+      guestEmail: "anna@example.com",
+    },
+  });
+  expect(booked.response?.status).toBe(201);
+
+  const listed = await listSlots({
+    baseUrl,
+    path: { eventTypeId },
+  });
+
+  const starts = listed.data?.map((slot) => slot.start) ?? [];
+  expect(listed.response?.status).toBe(200);
+  expect(starts).not.toContain("2026-12-23T10:30:00+03:00");
+  expect(starts).toContain("2026-12-23T11:00:00+03:00");
+});
+
+test("GET /event-types/{eventTypeId}/slots скрывает слоты, пересекающиеся с бронью другого типа", async () => {
+  const baseUrl = await apiBaseUrl();
+  setClock(() => new Date("2026-12-23T08:00:00+03:00"));
+
+  const hourly = await createEventType({
+    baseUrl,
+    body: {
+      title: "Консультация",
+      description: "",
+      durationMinutes: 60,
+    },
+  });
+  expect(hourly.data?.id).toEqual(expect.any(String));
+  const halfHourId = await createThirtyMinuteType(baseUrl);
+
+  const booked = await createBooking({
+    baseUrl,
+    body: {
+      eventTypeId: hourly.data!.id,
+      start: "2026-12-23T10:00:00+03:00",
+      guestName: "Анна",
+      guestEmail: "anna@example.com",
+    },
+  });
+  expect(booked.response?.status).toBe(201);
+
+  const listed = await listSlots({
+    baseUrl,
+    path: { eventTypeId: halfHourId },
+  });
+
+  const starts = listed.data?.map((slot) => slot.start) ?? [];
+  expect(listed.response?.status).toBe(200);
+  expect(starts).not.toContain("2026-12-23T10:00:00+03:00");
+  expect(starts).not.toContain("2026-12-23T10:30:00+03:00");
+  expect(starts).toContain("2026-12-23T09:30:00+03:00");
+  expect(starts).toContain("2026-12-23T11:00:00+03:00");
 });
 
 test("GET /event-types/{eventTypeId}/slots с неизвестным id возвращает 400 validation_error", async () => {

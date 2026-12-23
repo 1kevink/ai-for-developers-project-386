@@ -186,6 +186,23 @@ function SlotsPage() {
 
     if (error !== undefined || data === undefined) {
       setSubmitting(false);
+      if (error?.code === "slot_conflict") {
+        setErrorMessage(error.message.length > 0 ? error.message : "Это время уже занято.");
+        const slotsResult = await listSlots({
+          baseUrl: window.location.origin,
+          path: { eventTypeId },
+        });
+        if (slotsResult.data !== undefined) {
+          setSlots(slotsResult.data);
+          if (
+            selectedStart !== null &&
+            !slotsResult.data.some((slot) => slot.start === selectedStart)
+          ) {
+            setSelectedStart(null);
+          }
+        }
+        return;
+      }
       setErrorMessage(error?.message ?? "Не удалось создать бронирование.");
       return;
     }

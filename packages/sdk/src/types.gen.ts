@@ -44,6 +44,11 @@ export type Slot = {
   end: string;
 };
 
+export type SlotConflict = {
+  code: "slot_conflict";
+  message: string;
+};
+
 export type ValidationError = {
   code: "validation_error";
   message: string;
@@ -61,6 +66,10 @@ export type CreateBookingErrors = {
    * The server could not understand the request due to invalid syntax.
    */
   400: ValidationError;
+  /**
+   * The request conflicts with the current state of the server.
+   */
+  409: SlotConflict;
 };
 
 export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];

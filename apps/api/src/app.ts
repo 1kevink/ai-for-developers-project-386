@@ -65,6 +65,18 @@ function validationError(message: string) {
   return { code: "validation_error" as const, message };
 }
 
+function slotConflict(message: string) {
+  return { code: "slot_conflict" as const, message };
+}
+
+function intervalsOverlap(start1: string, end1: string, start2: string, end2: string) {
+  return Date.parse(start1) < Date.parse(end2) && Date.parse(start2) < Date.parse(end1);
+}
+
+function overlapsExistingBooking(start: string, end: string) {
+  return bookings.some((booking) => intervalsOverlap(start, end, booking.start, booking.end));
+}
+
 function parseCreateEventTypeRequest(body: unknown): CreateEventTypeRequest | { error: string } {
   if (body === null || typeof body !== "object") {
     return { error: "Тело запроса должно быть объектом." };
@@ -187,7 +199,7 @@ function formatMoscow(year: number, month: number, day: number, minutesFromMidni
   return `${year}-${pad(month + 1)}-${pad(day)}T${pad(hours)}:${pad(minutes)}:00+03:00`;
 }
 
-function listFreeSlots(durationMinutes: number): Slot[] {
+function listGridSlots(durationMinutes: number): Slot[] {
   const now = clockNow();
   const today = moscowDateParts(now);
   const slots: Slot[] = [];
@@ -216,6 +228,12 @@ function listFreeSlots(durationMinutes: number): Slot[] {
   }
 
   return slots;
+}
+
+function listFreeSlots(durationMinutes: number): Slot[] {
+  return listGridSlots(durationMinutes).filter(
+    (slot) => !overlapsExistingBooking(slot.start, slot.end),
+  );
 }
 
 const app = new Hono();
@@ -285,11 +303,15 @@ app.post("/bookings", async (c) => {
     return c.json(validationError("Тип события не найден."), 400);
   }
 
-  const slot = listFreeSlots(eventType.durationMinutes).find(
+  const slot = listGridSlots(eventType.durationMinutes).find(
     (item) => Date.parse(item.start) === Date.parse(parsed.start),
   );
   if (slot === undefined) {
     return c.json(validationError("Выбранное время недоступно для записи."), 400);
+  }
+
+  if (overlapsExistingBooking(slot.start, slot.end)) {
+    return c.json(slotConflict("Это время уже занято."), 409);
   }
 
   const booking: Booking = {
